@@ -24,7 +24,7 @@ let state;
 try{state=C.normalize(JSON.parse(localStorage.getItem(SAVE_KEY)||"null"));}
 catch{state=C.fresh();}
 let soundOn=true,ctx=null,activeStage="paper",game=null,animationFrame=0;
-let musicMode="bright",shopMarketIndex=0;
+let musicMode="plain",shopMarketIndex=0;
 let shopLast=null;
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch{}}
 function show(id){
@@ -42,6 +42,35 @@ function updateTop(){
   $("muteBtn").textContent=soundOn?"♫ 声音开启":"♪ 静音模式";
   $("muteBtn").setAttribute("aria-pressed",String(!soundOn));
 }
+
+function paintJourney(){
+ const done=Object.keys(state.cleared).length;
+ const goal=C.nextGoal(state);
+ $("journeyCount").textContent=done+" / 4 个节奏片段 · "+state.shopEchoes.length+" / 3 类顾客回响";
+ $("journeyLead").innerHTML='<div class="journey-current"><span>眼前目标</span><strong>'+goal.title+'</strong><p>'+goal.detail+'</p></div>'+
+   '<div class="journey-distant"><span>更远处的未知</span><strong>琴房里的一封未署名来信</strong><p>“有人总在最后一拍停住。” · 下一人物章节构思中，尚未开放</p></div>';
+ const nodes=[
+  {id:"paper",label:"风与糖纸",kind:"关卡",hint:"听风模仿"},
+  {id:"cat",label:"黑白猫",kind:"关卡",hint:"学会留白"},
+  {id:"pond",label:"池塘鸭",kind:"关卡",hint:"预测半拍"},
+  {id:"remix",label:"街角合奏",kind:"汇演",hint:"组合三种动作"},
+  {id:"shop",label:"小店回响",kind:"经营",hint:"收集 3 类客人反馈"},
+  {id:"future",label:"琴房里的秘密",kind:"?",hint:"下一章节 · 开发中"}
+ ];
+ $("journeyMap").innerHTML=nodes.map((x,i)=>{
+   const progress=x.id==="shop"?state.shopEchoes.length+"/3":
+     x.id==="future"?"？":state.cleared[x.id]?"✓ "+state.cleared[x.id]:C.unlocked(x.id,state)?"可体验":"待解锁";
+   const status=x.id==="future"?"tease":x.id==="shop"?state.shopEchoes.length>=3?"done":"available":
+     state.cleared[x.id]?"done":C.unlocked(x.id,state)?"available":"locked";
+   return '<div class="journey-node '+status+'"><span class="journey-index">'+String(i+1).padStart(2,"0")+' · '+x.kind+'</span><strong>'+x.label+'</strong><small>'+x.hint+'</small><b>'+progress+'</b></div>';
+ }).join("");
+ $("shopBridge").innerHTML=state.lastShopNote?
+   '<strong>最近的顾客回响</strong><span>'+state.lastShopNote.replaceAll("&","&amp;").replaceAll("<","&lt;")+'</span>':
+   '<strong>把故事带进小店</strong><span>节奏关卡解锁音乐，经营获得来自客人的新回应。</span>';
+ $("quickStart").textContent=goal.kind==="rhythm"?"体验下一场："+goal.title+" →":
+   goal.kind==="remix"?"进入完整合奏 →":
+   "收集小店回响 →";
+}
 function paintWorld(){
   $("stageGrid").innerHTML=Object.values(C.STAGES).map((m,index)=>{
     const cleared=state.cleared[m.id],locked=!C.unlocked(m.id,state);
@@ -53,7 +82,7 @@ function paintWorld(){
       '<div class="stage-bottom"><span class="stage-status">'+stat+'</span><span>→</span></div></div></button>';
   }).join("");
   all("button[data-stage]").forEach(b=>b.addEventListener("click",()=>openStage(b.dataset.stage)));
-  updateTop();
+  paintJourney();updateTop();
 }
 function paintCollection(){
   $("collectionGrid").innerHTML=Object.values(C.STAGES).map(m=>{
@@ -89,7 +118,11 @@ function openStage(id){
  $("currentHint").textContent=m.short;
  $("combo").textContent="0";
  for(const label of ["perfectCount","goodCount","missCount"])$(label).textContent="0";
- $("beatLane").innerHTML=Array.from({length:8},(_,i)=>"<span>"+(i+1)+"</span>").join("");
+ $("railEvents").replaceChildren();
+ $("rhythmCallout").classList.remove("now");
+ $("nextActionText").textContent="准备进入音乐";
+ $("nextActionDistance").textContent="等待开始";
+ $("actionBtn").innerHTML=(id==="cat"?"按住 / 松开":"按下 / 点击")+" <kbd>SPACE</kbd>";
  show("play");
 }
 function audioClock(){return game?.clockType==='wall'?performance.now()/1000:ctx?ctx.currentTime:performance.now()/1000;}
@@ -176,6 +209,30 @@ function reaction(kind,role){
  const index=(game.perfect+game.good+game.miss)%lines.length;
  showFeedback(lines[index],kind,role);
 }
+
+function paintRhythmRail(g,beat){
+ const future=C.upcoming(g.events,beat,6.1);
+ const next=future.find(e=>e.kind!=="release"||g.held)||future[0];
+ const title={tap:"点击",hold:"按住",release:"松开"};
+ if(next){
+  const delta=next.beat-beat,now=Math.abs(delta)<=C.GOOD_WINDOW;
+  $("nextActionText").textContent=title[next.kind]+" · "+ROLE_NAME[next.role];
+  $("nextActionDistance").textContent=now?"现在"+title[next.kind]+"！":delta>0?delta.toFixed(1)+" 拍后":"刚刚错过";
+  $("rhythmCallout").classList.toggle("now",now);
+ }else{
+  $("nextActionText").textContent="这一段已经完成";
+  $("nextActionDistance").textContent="听完尾奏";
+  $("rhythmCallout").classList.remove("now");
+ }
+ // The golden line is stationary at 14%, while symbols approach it from the right.
+ // Note positions use the same audio-aligned beat clock as the hit judgement.
+ $("railEvents").innerHTML=future.map(e=>{
+  const left=14+(e.beat-beat)*14;
+  if(left<4||left>100)return "";
+  const symbol=e.kind==="tap"?"●":e.kind==="hold"?"▣":"◇";
+  return '<span class="rail-event '+e.kind+'" style="left:'+left.toFixed(2)+'%" aria-hidden="true" title="'+title[e.kind]+'">'+symbol+'<small>'+title[e.kind]+'</small></span>';
+ }).join("");
+}
 function frame(){
  const g=game;if(!g?.running)return;
  const b=(audioClock()-g.start)/g.sec;
@@ -187,11 +244,9 @@ function frame(){
   const left=Math.max(0,Math.ceil((g.meta.totalBeats-elapsed)*g.sec));
   $("timeLeft").textContent="剩余 "+left+" 秒";
   $("progressFill").style.width=(Math.min(1,elapsed/g.meta.totalBeats)*100).toFixed(2)+"%";
-  const active=Math.floor(Math.max(0,elapsed))%8;
-  all("#beatLane span").forEach((item,i)=>{
-   item.classList.toggle("active",i===active);
-   item.classList.toggle("cue",g.events.some(e=>!e.judgement&&Math.abs(e.beat-elapsed)<1));
-  });
+  if(!g.lastRailAt||performance.now()-g.lastRailAt>35){
+   paintRhythmRail(g,b);g.lastRailAt=performance.now();
+  }
  }
  $("combo").textContent=g.combo;
  $("perfectCount").textContent=g.perfect;
@@ -235,8 +290,12 @@ function finish(g){
  $("resultMetrics").innerHTML=[
   ["完美",info.perfect],["不错",info.good],["失误",info.miss]
  ].map(([k,v])=>"<div><b>"+v+"</b><span>"+k+"</span></div>").join("");
+ const soundtrack=Object.values(C.SHOP_SOUNDS).find(m=>m.need===g.id);
  $("resultReward").textContent=info.cleared?
-    "✦ "+(wasKnown?"这段记忆的评价已经更新。":"新收藏："+g.meta.reward+"。"):"再试一次即可收集这段音乐记忆。";
+    "✦ "+(wasKnown?"这段记忆的评价已经更新。":"新收藏："+g.meta.reward+"。")+
+    (soundtrack?" · 小店可播放「"+soundtrack.title+"」":" · 小店新增故事回响目标"):
+    "再试一次即可收集这段音乐记忆。";
+ $("resultShop").hidden=!info.cleared;
  $("resultNext").textContent=info.cleared?"继续下一段 →":"返回关卡选择";
  show("result");paintWorld();paintCollection();
 }
@@ -251,16 +310,44 @@ function advanceResult(){
 function showShop(){
  stopGame();
  shopMarketIndex=state.shopRounds%C.MARKETS.length;
- shopLast=null;$("shopResult").hidden=true;
+ shopLast=null;
+ $("shopResult").hidden=true;
+ $("openShop").textContent="开门营业 →";
+ if(!C.soundUnlocked(musicMode,state))musicMode=Object.keys(C.SHOP_SOUNDS).find(k=>k!=="plain"&&C.soundUnlocked(k,state))||"plain";
  paintShop();show("shop");
 }
 function paintShop(){
  const market=C.MARKETS[shopMarketIndex%C.MARKETS.length];
- $("marketStory").innerHTML="<strong>"+market.title+"</strong><p>"+market.line+"</p>";
+ $("marketStory").innerHTML="<strong>"+market.title+"</strong><p>"+market.line+"</p>"+
+   "<p>注意客情选择：同样的商品布局，换一首音乐可能得到不同结果。</p>";
  const sugar=Number($("sugarSlider").value),paper=6-sugar;
  $("sugarDisplay").textContent=sugar;$("paperDisplay").textContent=paper;
  $("shelfArt").innerHTML=Array.from({length:6},(_,i)=>"<span aria-label='"+(i<sugar?"星星糖":"纸星星")+"'>"+(i<sugar?"✦":"✧")+"</span>").join("");
- all("[data-music]").forEach(b=>b.classList.toggle("active",b.dataset.music===musicMode));
+ if(!C.soundUnlocked(musicMode,state))musicMode="plain";
+ all("[data-music]").forEach(b=>{
+   const sound=C.SHOP_SOUNDS[b.dataset.music],known=C.soundUnlocked(sound.id,state);
+   b.disabled=!known;
+   b.classList.toggle("active",sound.id===musicMode);
+   b.setAttribute("aria-pressed",String(sound.id===musicMode));
+   b.querySelector("b").textContent=(known?"♫ ":"🔒 ")+sound.title;
+   b.querySelector("span").textContent=known?sound.description:
+     "先完成「"+C.STAGES[sound.need].title+"」，从这个情境里带回新声音。";
+ });
+ const names={paper:"糖纸快板",cat:"猫咪留白",pond:"池塘水光"};
+ $("shopMemoryPanel").innerHTML=Object.entries(names).map(([id,name])=>
+   '<span class="sound-badge '+(state.cleared[id]?"unlocked":"locked")+'">'+
+   (state.cleared[id]?"✓ 已带回 ":"? 尚未发现 ")+name+'</span>').join("");
+ const echoes=state.shopEchoes;
+ $("shopTrace").innerHTML='<strong>小店目标：让三类客人都听见你的音乐</strong>'+
+   '<div class="echo-targets">'+C.MARKETS.map(m=>
+   '<span class="'+(echoes.includes(m.id)?"done":"unknown")+'">'+
+   (echoes.includes(m.id)?"✓ ":"? ")+m.title+'</span>').join("")+'</div>'+
+   '<p>已收集 '+echoes.length+'/3 种不同客情的回应 · 这是收藏旅程的一部分，不会阻挡下一场音游。</p>';
+ const plan=C.shopPlan(market.id,musicMode,sugar,paper);
+ $("shopForecast").innerHTML='<strong>开店前的预估</strong><p>这种音乐预计让客人想买：星星糖 '+plan.demandSugar+
+   ' 件、纸星星 '+plan.demandPaper+' 件。当前货架预计售出 '+plan.soldSugar+'/'+plan.soldPaper+
+   ' 件，净变化 <b>'+(plan.profit>=0?"+":"")+plan.profit+'</b> 币'+
+   (plan.fee?'（含 '+plan.fee+' 币布置费）':'')+'。</p>';
 }
 function checkout(){
  if(shopLast){
@@ -268,23 +355,25 @@ function checkout(){
   shopMarketIndex=state.shopRounds%C.MARKETS.length;
   $("shopResult").hidden=true;
   $("openShop").textContent="开门营业 →";
-  paintShop();
-  return;
+  paintShop();return;
  }
  const market=C.MARKETS[shopMarketIndex%C.MARKETS.length];
+ if(!C.soundUnlocked(musicMode,state))return;
  const plan=C.shopPlan(market.id,musicMode,Number($("sugarSlider").value),6-Number($("sugarSlider").value));
  if(!plan.valid)return;
- shopLast=plan;state.shopRounds++;state.coins=Math.max(0,state.coins+plan.profit);save();
- const preference=musicMode==="bright"?"活泼的短句":"带留白的慢奏";
+ const oldEchoes=state.shopEchoes.length;
+ shopLast=plan;state=C.recordShop(state,plan);save();
+ const newEcho=state.shopEchoes.length>oldEchoes;
  $("shopResult").hidden=false;
  $("shopResult").innerHTML="<strong>今夜营业结束 · "+(plan.profit>=0?"+":"")+plan.profit+" 枚星币</strong>"+
- "<p>你播放了"+preference+"。出售星星糖 "+plan.soldSugar+" / "+plan.sugar+
+ "<p>你播放了"+C.SHOP_SOUNDS[plan.music].title+"。出售星星糖 "+plan.soldSugar+" / "+plan.sugar+
  "，纸星星 "+plan.soldPaper+" / "+plan.paper+"；未售 "+plan.unsold+" 件。</p>"+
- "<p>商品收入 "+plan.sales+"，快捷招呼赏钱 "+plan.tip+"，备货成本 "+plan.cost+"。累计星币 "+state.coins+"。</p>"+
- "<p>人物的喜好改变了营业结果。明晚将出现新的客情，但商店不会阻止你继续玩节奏关卡。</p>";
- $("openShop").textContent="再开一晚 →";
- // A second click opens the next market. Keep a single click handler.
- updateTop();
+ "<p>商品收入 "+plan.sales+"，服务赏钱 "+plan.tip+"，备货成本 "+plan.cost+
+ "，音景布置费 "+plan.fee+"。累计星币 "+state.coins+"。</p>"+
+ "<p><strong>"+(newEcho?"✦ 新人物回响已收录！":"今晚的顾客故事")+"</strong> "+state.lastShopNote+"</p>"+
+ "<p>已收录 "+state.shopEchoes.length+"/3 类客人的反应。小店让你的关卡记忆拥有了新的去处。</p>";
+ $("openShop").textContent="接待下一批客人 →";
+ paintShop();paintWorld();paintCollection();updateTop();
 }
 function reset(){
  if(!confirm("确定清空 Universal Collector 2.0 的独立 Demo 进度吗？历史版本存档不会受到影响。"))return;
@@ -298,7 +387,13 @@ function init(){
   else{stopGame();if(view==="collection")paintCollection();show(view);}
  }));
  $("muteBtn").addEventListener("click",()=>{soundOn=!soundOn;updateTop();if(ctx&&ctx.state==="suspended")ctx.resume().catch(()=>{});});
- $("quickStart").addEventListener("click",()=>openStage("paper"));
+ $("quickStart").addEventListener("click",()=>{
+  const goal=C.nextGoal(state);
+  if(goal.kind==="rhythm"||goal.kind==="remix")openStage(goal.id);
+  else showShop();
+ });
+ $("journeyShopBtn").addEventListener("click",showShop);
+ $("resultShop").addEventListener("click",showShop);
  $("exitStage").addEventListener("click",()=>{stopGame();show("world");});
  $("beginBtn").addEventListener("click",begin);
  $("retryBtn").addEventListener("click",()=>openStage(activeStage));
@@ -306,7 +401,7 @@ function init(){
  $("resultHome").addEventListener("click",()=>show("world"));
  $("resultNext").addEventListener("click",advanceResult);
  $("sugarSlider").addEventListener("input",paintShop);
- all("[data-music]").forEach(b=>b.addEventListener("click",()=>{musicMode=b.dataset.music;paintShop();}));
+ all("[data-music]").forEach(b=>b.addEventListener("click",()=>{if(b.disabled)return;musicMode=b.dataset.music;paintShop();}));
  $("openShop").addEventListener("click",checkout);
  $("shopTryAnother").addEventListener("click",()=>{shopLast=null;shopMarketIndex=(shopMarketIndex+1)%C.MARKETS.length;$("shopResult").hidden=true;$("openShop").textContent="开门营业 →";paintShop();});
  $("resetBtn").addEventListener("click",reset);
