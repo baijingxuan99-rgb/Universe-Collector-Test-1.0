@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#1b2335">
 <title>Universal Collector 2.0 · 宇宙收藏家 / 情境节奏测试</title>
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./v21.css">
 <script defer src="./core.js"></script>
 <script defer src="./app.js"></script>
 </head>
@@ -14,7 +15,7 @@
 <div class="shell">
 <header class="masthead">
   <div class="brand"><span class="brand-mark">✦</span><span><strong>宇宙收藏家</strong><small>UNIVERSAL COLLECTOR · 2.0</small></span></div>
-  <div class="head-right"><span class="version">玩法验证版 · RHYTHM LAB</span><button class="quiet icon-btn" id="muteBtn" aria-pressed="false" title="切换声音">♫ 声音开启</button></div>
+  <div class="head-right"><span class="version">V2.1 · 清晰节拍 × 目标地图 × 声音小店</span><button class="quiet icon-btn" id="muteBtn" aria-pressed="false" title="切换声音">♫ 声音开启</button></div>
 </header>
 <nav class="nav-tabs" aria-label="主要区域">
  <button class="tab active" data-view="world" aria-current="page">✧ 音乐宇宙</button>
@@ -34,7 +35,13 @@
    <div class="hero-actions"><button class="primary" id="quickStart">开始第一场节奏喜剧 <span>→</span></button><span class="hero-meta">3 个小游戏 · 1 场合奏 · 轻量小店</span></div>
   </div>
  </div>
- <div class="section-heading"><div><div class="eyebrow">CHAPTER 01</div><h2>莫扎特宇宙 · 街角小剧场</h2></div><p>每场约 40 秒；操作简单，喜剧反馈不断升级。</p></div>
+ <section class="journey-overview" aria-labelledby="journeyHeading">
+   <div class="journey-heading"><div><div class="eyebrow">THE BIG PICTURE / 收藏家的旅程</div><h2 id="journeyHeading">这条街角，只是第一段旋律</h2></div><div class="journey-count" id="journeyCount">0 / 4 片段完成</div></div>
+   <div id="journeyLead" class="journey-lead"></div>
+   <div id="journeyMap" class="journey-map"></div>
+   <div class="journey-bottom"><div id="shopBridge"></div><button class="secondary" id="journeyShopBtn">把声音带回小店 →</button></div>
+ </section>
+ <div class="section-heading"><div><div class="eyebrow">CHAPTER 01</div><h2>莫扎特宇宙 · 街角小剧场</h2></div><p>每关都有明确的下一次操作提示；完成后还有新的声音和小店目标。</p></div>
  <div class="stage-grid" id="stageGrid"></div>
  <div class="world-footer">
   <div><strong>玩法主张</strong><span>先玩出笑点，再听出声音；最后让熟悉的生活片段一起奏响。</span></div>
@@ -44,7 +51,7 @@
 <section class="page" id="playPage" hidden>
  <div class="play-header">
   <button class="back-link" id="exitStage">← 返回音乐宇宙</button>
-  <span id="playCounter" class="mono">RHYTHM · 01/04</span>
+  <span id="audienceEcho" class="audience-echo">你的街角正在被记住</span><span id="playCounter" class="mono">RHYTHM · 01/04</span>
  </div>
  <div class="play-layout">
   <div class="play-scene">
@@ -60,9 +67,12 @@
    </div>
    <div class="beat-tray">
     <div class="timeline-top"><span id="timeLeft">准备开始</span><span id="currentHint">根据声音回应</span></div>
-    <div class="beat-lane" id="beatLane" aria-label="八拍辅助节奏时间轴"></div>
+    <div class="rhythm-callout" id="rhythmCallout"><div><small>下一次操作 · 跟着倒计时</small><strong id="nextActionText">▶ 点击“开始表演”</strong></div><span id="nextActionDistance" class="rhythm-distance">准备中</span></div>
+    <div class="rail-legend"><span>提示标记会从右向左移动</span><strong>碰到金色命中线时操作 ↓</strong></div>
+    <div class="rhythm-rail" id="beatLane" aria-label="带有未来六拍事件的滑动操作时间轴"><div class="rail-hit-line"><b>命中点</b></div><div id="railEvents" aria-hidden="true"></div></div>
+    <div class="rail-keys"><span><i class="key-dot tap"></i>按下</span><span><i class="key-dot hold"></i>按住</span><span><i class="key-dot release"></i>松开</span></div>
     <div class="progress"><div id="progressFill"></div></div>
-    <p class="rhythm-access">声音是主要提示；拍点辅助线用于练习与静音测试。没有体力消耗，随时可以重试。</p>
+    <p class="rhythm-access">先看金色命中线，再看即将到达的音符；声音是辅助提示。猫咪需要“按住 → 两拍后松开”。静音也可以跟着画面完成。</p>
    </div>
   </div>
   <aside class="play-side">
@@ -87,11 +97,13 @@
   <p id="resultStory">莉丝抱着纸星笑出了声。</p>
   <div class="result-metrics" id="resultMetrics"></div>
   <p class="reward" id="resultReward"></p>
-  <div class="result-actions"><button class="primary" id="resultNext">进入下一场 →</button><button class="secondary" id="resultRetry">再玩一次</button><button class="quiet" id="resultHome">回到音乐宇宙</button></div>
+  <div class="result-actions"><button class="primary" id="resultNext">进入下一场 →</button><button class="secondary" id="resultShop">带着新声音回小店 ↗</button><button class="secondary" id="resultRetry">再玩一次</button><button class="quiet" id="resultHome">回到音乐宇宙</button></div>
  </div>
 </section>
 <section class="page" id="shopPage" hidden>
  <div class="shop-hero"><div><span class="eyebrow">STARLIGHT STORE</span><h1>今晚，店里放什么音乐？</h1><p>把白天听到的声音带进小店。用六格货架和一种音乐氛围，回应不同客人的需要。</p></div><div class="shop-picture" role="img" aria-label="复用旧版星光小店美术背景"></div></div>
+ <section class="shop-memory" aria-labelledby="shopMemoryTitle"><div><div class="eyebrow">DISCOVER → USE → HEAR BACK</div><h2 id="shopMemoryTitle">音乐不是货物，而是你带回的经历</h2><p>每完成一场节奏关卡，就能把对应音景带进小店。不同客人对音乐有不同反应，回响会保存在你的收藏旅程中。</p></div><div id="shopMemoryPanel" class="sound-badges"></div></section>
+ <section id="shopTrace" class="shop-trace" aria-label="小店回响收集目标"></section>
  <div class="shop-layout">
   <section class="panel-card">
    <div class="step-label">01 / OBSERVE</div><h2>今晚的客人</h2><div id="marketStory" class="market-story"></div>
@@ -102,8 +114,9 @@
   </section>
   <section class="panel-card">
    <div class="step-label">03 / CHOOSE</div><h2>选择今晚的音景</h2>
-   <div class="music-modes"><button class="mode active" data-music="bright"><b>♫ 轻快短句</b><span>适合赶路客。热闹时快捷招呼有额外赏钱。</span></button><button class="mode" data-music="calm"><b>♪ 留白慢奏</b><span>适合驻足客。让他们有时间欣赏纸星。</span></button></div>
-   <div class="shop-actions"><button class="primary" id="openShop">开门营业 →</button><button class="secondary" id="shopTryAnother">看看其他客情</button></div>
+   <div class="music-modes"><button class="mode active" data-music="plain"><b>♩ 原声小店</b><span>从零开始经营，暂无特殊音景。</span></button><button class="mode" data-music="bright"><b>✧ 糖纸快板</b><span>通关糖纸解锁 · 赶路客喜欢的声音</span></button><button class="mode" data-music="calm"><b>🐈 猫咪留白</b><span>通关小猫解锁 · 驻足客会停得更久</span></button><button class="mode" data-music="ripple"><b>🦆 池塘水光</b><span>通关池塘解锁 · 混合客情有额外吸引力，布置费 1</span></button></div>
+   <div id="shopForecast" class="shop-forecast"></div>
+   <div class="shop-actions"><button class="secondary" id="previewShopSound">♫ 试听音景</button><button class="primary" id="openShop">开门营业 →</button><button class="secondary" id="shopTryAnother">看看其他客情</button></div>
    <div class="shop-result" id="shopResult" hidden aria-live="polite"></div>
   </section>
  </div>
@@ -117,8 +130,8 @@
  <div class="page-heading"><div class="eyebrow">DESIGN TEST / 2.0</div><h1>这次验证的是“想玩下一场”。</h1><p>这是新方向的独立玩法测试，不是 V17 内容覆盖，也不是完整游戏成品。</p></div>
  <div class="guide-grid">
   <div class="panel-card"><h2>核心体验</h2><p>情境喜剧节奏小游戏 → 学会不同声音动作 → 街角 Remix → 将记忆带回轻量小店。</p></div>
-  <div class="panel-card"><h2>操作方法</h2><p>糖纸、池塘：空格 / 点击一次。黑白猫：按住空格或按钮，保持两拍后松开。综合演出需要快速辨认场景，切换同样的操作。</p></div>
-  <div class="panel-card"><h2>测试重点</h2><p>玩家是否容易理解玩法？角色的失败反馈是否有趣？是否愿意主动玩下一关？最后的合奏是否形成惊喜？小店是否有必要保留？</p></div>
+  <div class="panel-card"><h2>操作方法</h2><p>看下方金色命中线：黄色按下、绿色按住、紫色松开。糖纸、池塘在符号抵达线时点击；黑白猫按住两拍再松开。操作与声音、文字倒计时同时提示。</p></div>
+  <div class="panel-card"><h2>测试重点</h2><p>第一次几秒内理解要按哪一拍？能说出当前目标、汇演目标及尚未开启的未知吗？通关带回的音乐是否值得在小店试听与选用？三种顾客的回响是否让人想继续探索？</p></div>
   <div class="panel-card"><h2>资产与版本</h2><p>沿用旧版本场景背景。前景人物、动画和音效目前是 CSS / WebAudio 的占位实现。设计文档在 <code>docs/2.0/</code>，旧版策划集中在 <code>archive/1.x/</code>。</p></div>
  </div>
  <button class="quiet danger" id="resetBtn">重置此 Demo 的本地进度</button>

@@ -1,7 +1,7 @@
 /* Universal Collector 2.0 — pure gameplay rules. No assets, DOM or audio. */
 (function(root){
   "use strict";
-  const VERSION="2.0.0";
+  const VERSION="2.1.0";
   const STAGES={
     paper:{id:"paper",title:"停不下来的糖纸",short:"模仿风声·按下",role:"paper",
       bpm:104,totalBeats:64,description:"风先哼一句。下一拍按住飞来的糖纸，让莉丝把散乱的糖纸折成小星星。",
@@ -88,6 +88,29 @@
       rank:ratio>=.92?"S":ratio>=.74?"A":ratio>=.55?"B":"C",
       cleared:ratio>=.55,points:perfect*100+good*60};
   }
+  const SHOP_SOUNDS={
+    plain:{id:"plain",title:"原声小店",need:null,description:"普通陈列，没有音景加成。"},
+    bright:{id:"bright",title:"糖纸快板",need:"paper",description:"赶路客更愿意买糖；繁忙夜可获得快捷招呼赏钱。"},
+    calm:{id:"calm",title:"猫咪留白",need:"cat",description:"给驻足客更多时间欣赏纸星；赶路客减少。"},
+    ripple:{id:"ripple",title:"池塘水光",need:"pond",description:"混合客情适合水波声，但需要 1 枚布置费。"}
+  };
+  function soundUnlocked(music,state){
+    const s=SHOP_SOUNDS[music];
+    return !!s&&(s.need===null||!!state?.cleared?.[s.need]);
+  }
+  function nextGoal(state){
+    for(const id of ["paper","cat","pond"])if(!state?.cleared?.[id])
+      return {kind:"rhythm",title:STAGES[id].title,detail:"完成这场节奏喜剧，带回下一段声音。",id};
+    if(!state?.cleared?.remix)
+      return {kind:"remix",title:"街角大合奏",detail:"三段声音齐了，准备参与综合演出。",id:"remix"};
+    const heard=new Set(state?.shopEchoes||[]);
+    if(heard.size<3)
+      return {kind:"shop",title:"收集三种小店回响",detail:"带着声音接待不同客人，听见他们的反应。",id:"shop"};
+    return {kind:"future",title:"琴房里未写完的一句",detail:"街角以外还有新的故事；后续章节正在规划。",id:null};
+  }
+  function upcoming(events,beat,look=6){
+    return events.filter(e=>!e.judgement&&e.beat>=beat-GOOD_WINDOW&&e.beat<=beat+look).sort((a,b)=>a.beat-b.beat);
+  }
   const MARKETS=[
     {id:"rush",title:"赶路的客人",line:"街口来了几位赶时间的客人，想买些方便带走的甜食。",rush:4,stay:1},
     {id:"stroll",title:"慢慢散步的客人",line:"大家停在窗边欣赏纸星和画页，今晚适合慢慢听一首歌。",rush:2,stay:3},
@@ -97,18 +120,21 @@
     const market=MARKETS.find(m=>m.id===marketId)||MARKETS[0];
     const c=Math.min(6,Math.max(0,Math.floor(Number(sugar)||0)));
     const p=Math.min(6,Math.max(0,Math.floor(Number(paper)||0)));
-    const demandSugar=Math.max(0,market.rush+(music==="bright"?1:-1));
-    const demandPaper=Math.max(0,market.stay+(music==="calm"?1:-1));
+    const mode=SHOP_SOUNDS[music]?music:"plain";
+    const mixedWater=mode==="ripple"&&market.id==="mixed";
+    const demandSugar=Math.max(0,market.rush+(mode==="bright"?1:mode==="calm"?-1:0));
+    const demandPaper=Math.max(0,market.stay+(mode==="calm"?1:mode==="bright"?-1:mixedWater?2:0));
     const soldSugar=Math.min(c,demandSugar),soldPaper=Math.min(p,demandPaper);
     // Small disclosed fast-service tip counters the dominance of higher-margin paper stars.
-    const tip=(music==="bright"&&market.rush>=4)?soldSugar:0;
+    const tip=(mode==="bright"&&market.rush>=4)?soldSugar:0;
+    const fee=mode==="ripple"?1:0;
     const sales=soldSugar*3+soldPaper*4;
     const cost=(c+p)*2;
-    return {marketId,music,sugar:c,paper:p,valid:c+p===6,
+    return {marketId,music:mode,sugar:c,paper:p,valid:c+p===6,
       demandSugar,demandPaper,soldSugar,soldPaper,unsold:c+p-soldSugar-soldPaper,
-      sales,cost,tip,profit:sales+tip-cost};
+      sales,cost,tip,fee,profit:sales+tip-cost-fee};
   }
-  function fresh(){return {version:VERSION,cleared:{},runs:0,coins:16,shopRounds:0,postcards:[],lastRank:null};}
+  function fresh(){return {version:VERSION,cleared:{},runs:0,coins:16,shopRounds:0,postcards:[],lastRank:null,shopEchoes:[],lastShopNote:null};}
   function normalize(input){
     const s=fresh();
     if(input&&typeof input==="object"){
@@ -117,8 +143,28 @@
         for(const id of Object.keys(STAGES))if(["S","A","B"].includes(input.cleared[id]))s.cleared[id]=input.cleared[id];
       if(Array.isArray(input.postcards))s.postcards=input.postcards.filter(id=>STAGES[id]);
       if(typeof input.lastRank==="string")s.lastRank=input.lastRank;
+      if(Array.isArray(input.shopEchoes))
+        s.shopEchoes=[...new Set(input.shopEchoes.filter(k=>MARKETS.some(m=>m.id===k)))].slice(0,3);
+      if(typeof input.lastShopNote==="string")s.lastShopNote=input.lastShopNote.slice(0,180);
     }
     return s;
+  }
+  function recordShop(state,plan){
+    const next=normalize(state);
+    if(!plan?.valid||!soundUnlocked(plan.music,next))return next;
+    next.shopRounds++;
+    next.coins=Math.max(0,next.coins+plan.profit);
+    if(plan.music!=="plain"&&plan.soldSugar+plan.soldPaper>0&&!next.shopEchoes.includes(plan.marketId))
+      next.shopEchoes.push(plan.marketId);
+    const reactions={
+      rush:"匆忙的客人停下来听了一句，又带走一颗星星糖。",
+      stroll:"慢慢看窗台的客人，第一次询问这些纸星来自哪里。",
+      mixed:"有人随着水波声轻敲桌面，接上了街角熟悉的拍子。"
+    };
+    next.lastShopNote=plan.music==="plain"?
+      "客人平静地离开了。或许下次可以把刚发现的声音带进来。":
+      reactions[plan.marketId];
+    return next;
   }
   function unlocked(id,state){return id!=="remix"||["paper","cat","pond"].every(k=>state.cleared[k]);}
   function record(state,id,result){
@@ -132,6 +178,6 @@
     }
     return next;
   }
-  root.UC2Core={VERSION,STAGES,MARKETS,melody,generateEvents,roleAt,judge,expire,summarize,
-    shopPlan,fresh,normalize,unlocked,record,GOOD_WINDOW,PERFECT_WINDOW};
+  root.UC2Core={VERSION,STAGES,MARKETS,SHOP_SOUNDS,melody,generateEvents,roleAt,judge,expire,summarize,
+    shopPlan,soundUnlocked,recordShop,nextGoal,upcoming,fresh,normalize,unlocked,record,GOOD_WINDOW,PERFECT_WINDOW};
 })(typeof window!=="undefined"?window:globalThis);

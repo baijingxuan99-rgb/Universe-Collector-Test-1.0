@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - universal-collector-2.0
+      - main
+      - iteration/v2-1-rhythm-map-shop
   pull_request:
     paths:
       - 'public/v2/**'
@@ -21,11 +23,14 @@ jobs:
           node-version: '22'
       - name: Pure gameplay tests
         run: node tests/v2-core-smoke.mjs
+      - name: Validate UI and progression links
+        run: node tests/v2-ui-smoke.mjs
       - name: Verify packaged scene art and entrypoint
         run: |
           test -f public/v2/index.html
           test -f public/v2/app.js
           test -f public/v2/style.css
+          test -f public/v2/v21.css
           test -f public/v2/assets/street.webp
           test -f public/v2/assets/shop.webp
           test -f public/v2/assets/paris.webp
