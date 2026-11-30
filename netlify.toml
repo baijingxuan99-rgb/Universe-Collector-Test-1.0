@@ -6,3 +6,15 @@
   to = "/workbench.html"
   status = 200
   force = true
+
+# The v2 experience is deliberately a separate beta URL.
+# The Netlify site root keeps the historical workbench and its #play anchor.
+[[redirects]]
+  from = "/play"
+  to = "/v2/"
+  status = 302
+
+[[redirects]]
+  from = "/play/"
+  to = "/v2/"
+  status = 302
