@@ -92,9 +92,8 @@ function openStage(id){
  $("beatLane").innerHTML=Array.from({length:8},(_,i)=>"<span>"+(i+1)+"</span>").join("");
  show("play");
 }
-function audioClock(){return ctx?ctx.currentTime:performance.now()/1000;}
+function audioClock(){return game?.clockType==='wall'?performance.now()/1000:ctx?ctx.currentTime:performance.now()/1000;}
 async function ensureAudio(){
- if(!soundOn)return;
  try{ctx??=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();}
  catch{ctx=null;showFeedback("声音不可用，可根据画面拍点继续测试。","notice");}
 }
@@ -113,7 +112,7 @@ function noiseCue(role,time){
  tone(midi,time,.16,role==="cat"?"square":"sine",.06);
 }
 function scheduleMusic(g){
- if(!ctx||!soundOn)return;
+ if(!ctx||!soundOn||g.clockType!=='audio')return;
  const look=ctx.currentTime+.28;
  while(g.nextBeat<g.meta.totalBeats){
   const beat=g.nextBeat,t=g.start+beat*g.sec;
@@ -141,7 +140,7 @@ async function begin(){
  const m=C.STAGES[activeStage];
  const sec=60/m.bpm;
  game={id:activeStage,meta:m,sec,events:C.generateEvents(activeStage),
-  start:audioClock()+1.2,running:true,cuesPlayed:new Set(),
+  clockType:ctx?'audio':'wall',start:(ctx?ctx.currentTime:performance.now()/1000)+1.2,running:true,cuesPlayed:new Set(),
   nextBeat:0,combo:0,perfect:0,good:0,miss:0,held:false,currentRole:null};
  $("beginBtn").textContent="演奏中…";$("actionBtn").disabled=false;
  $("stageStatus").textContent="准备听第一句……";
@@ -208,6 +207,7 @@ function input(kind){
  if(beat<-.45||beat>g.meta.totalBeats+.46)return;
  // Press can match a tap or beginning of a two-beat hold.
  if(kind==="press"&&g.held)return;
+ if(kind==="release"&&!g.held)return;
  const event=C.judge(g.events,kind,beat);
  if(event){
   if(event.kind==="hold")g.held=true;
@@ -263,10 +263,18 @@ function paintShop(){
  all("[data-music]").forEach(b=>b.classList.toggle("active",b.dataset.music===musicMode));
 }
 function checkout(){
+ if(shopLast){
+  shopLast=null;
+  shopMarketIndex=state.shopRounds%C.MARKETS.length;
+  $("shopResult").hidden=true;
+  $("openShop").textContent="开门营业 →";
+  paintShop();
+  return;
+ }
  const market=C.MARKETS[shopMarketIndex%C.MARKETS.length];
  const plan=C.shopPlan(market.id,musicMode,Number($("sugarSlider").value),6-Number($("sugarSlider").value));
  if(!plan.valid)return;
- state.shopRounds++;state.coins=Math.max(0,state.coins+plan.profit);save();
+ shopLast=plan;state.shopRounds++;state.coins=Math.max(0,state.coins+plan.profit);save();
  const preference=musicMode==="bright"?"活泼的短句":"带留白的慢奏";
  $("shopResult").hidden=false;
  $("shopResult").innerHTML="<strong>今夜营业结束 · "+(plan.profit>=0?"+":"")+plan.profit+" 枚星币</strong>"+
@@ -275,7 +283,7 @@ function checkout(){
  "<p>商品收入 "+plan.sales+"，快捷招呼赏钱 "+plan.tip+"，备货成本 "+plan.cost+"。累计星币 "+state.coins+"。</p>"+
  "<p>人物的喜好改变了营业结果。明晚将出现新的客情，但商店不会阻止你继续玩节奏关卡。</p>";
  $("openShop").textContent="再开一晚 →";
- $("openShop").onclick=()=>{shopMarketIndex=state.shopRounds%C.MARKETS.length;$("shopResult").hidden=true;$("openShop").textContent="开门营业 →";$("openShop").onclick=checkout;paintShop();};
+ // A second click opens the next market. Keep a single click handler.
  updateTop();
 }
 function reset(){
@@ -289,7 +297,7 @@ function init(){
   if(view==="shop")showShop();
   else{stopGame();if(view==="collection")paintCollection();show(view);}
  }));
- $("muteBtn").addEventListener("click",()=>{soundOn=!soundOn;updateTop();if(!soundOn&&ctx)ctx.suspend().catch(()=>{});else if(ctx)ctx.resume().catch(()=>{});});
+ $("muteBtn").addEventListener("click",()=>{soundOn=!soundOn;updateTop();if(ctx&&ctx.state==="suspended")ctx.resume().catch(()=>{});});
  $("quickStart").addEventListener("click",()=>openStage("paper"));
  $("exitStage").addEventListener("click",()=>{stopGame();show("world");});
  $("beginBtn").addEventListener("click",begin);
@@ -300,7 +308,7 @@ function init(){
  $("sugarSlider").addEventListener("input",paintShop);
  all("[data-music]").forEach(b=>b.addEventListener("click",()=>{musicMode=b.dataset.music;paintShop();}));
  $("openShop").addEventListener("click",checkout);
- $("shopTryAnother").addEventListener("click",()=>{shopMarketIndex=(shopMarketIndex+1)%C.MARKETS.length;$("shopResult").hidden=true;paintShop();});
+ $("shopTryAnother").addEventListener("click",()=>{shopLast=null;shopMarketIndex=(shopMarketIndex+1)%C.MARKETS.length;$("shopResult").hidden=true;$("openShop").textContent="开门营业 →";paintShop();});
  $("resetBtn").addEventListener("click",reset);
  const action=$("actionBtn");
  action.addEventListener("pointerdown",e=>{e.preventDefault();action.setPointerCapture(e.pointerId);action.classList.add("pressed");input("press");});
