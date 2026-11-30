@@ -34,6 +34,12 @@
    <div class="hero-actions"><button class="primary" id="quickStart">开始第一场节奏喜剧 <span>→</span></button><span class="hero-meta">3 个小游戏 · 1 场合奏 · 轻量小店</span></div>
   </div>
  </div>
+ <section class="journey-overview" aria-labelledby="journeyHeading">
+   <div class="journey-heading"><div><div class="eyebrow">THE BIG PICTURE / 收藏家的旅程</div><h2 id="journeyHeading">这条街角，只是第一段旋律</h2></div><div class="journey-count" id="journeyCount">0 / 4 片段完成</div></div>
+   <div id="journeyLead" class="journey-lead"></div>
+   <div id="journeyMap" class="journey-map"></div>
+   <div class="journey-bottom"><div id="shopBridge"></div><button class="secondary" id="journeyShopBtn">把声音带回小店 →</button></div>
+ </section>
  <div class="section-heading"><div><div class="eyebrow">CHAPTER 01</div><h2>莫扎特宇宙 · 街角小剧场</h2></div><p>每场约 40 秒；操作简单，喜剧反馈不断升级。</p></div>
  <div class="stage-grid" id="stageGrid"></div>
  <div class="world-footer">
@@ -60,9 +66,12 @@
    </div>
    <div class="beat-tray">
     <div class="timeline-top"><span id="timeLeft">准备开始</span><span id="currentHint">根据声音回应</span></div>
-    <div class="beat-lane" id="beatLane" aria-label="八拍辅助节奏时间轴"></div>
+    <div class="rhythm-callout" id="rhythmCallout"><div><small>下一次操作 · 跟着倒计时</small><strong id="nextActionText">▶ 点击“开始表演”</strong></div><span id="nextActionDistance" class="rhythm-distance">准备中</span></div>
+    <div class="rail-legend"><span>提示标记会从右向左移动</span><strong>碰到金色命中线时操作 ↓</strong></div>
+    <div class="rhythm-rail" id="beatLane" aria-label="带有未来六拍事件的滑动操作时间轴"><div class="rail-hit-line"><b>命中点</b></div><div id="railEvents" aria-hidden="true"></div></div>
+    <div class="rail-keys"><span><i class="key-dot tap"></i>按下</span><span><i class="key-dot hold"></i>按住</span><span><i class="key-dot release"></i>松开</span></div>
     <div class="progress"><div id="progressFill"></div></div>
-    <p class="rhythm-access">声音是主要提示；拍点辅助线用于练习与静音测试。没有体力消耗，随时可以重试。</p>
+    <p class="rhythm-access">先看金色命中线，再看即将到达的音符；声音是辅助提示。猫咪需要“按住 → 两拍后松开”。静音也可以跟着画面完成。</p>
    </div>
   </div>
   <aside class="play-side">
@@ -87,11 +96,13 @@
   <p id="resultStory">莉丝抱着纸星笑出了声。</p>
   <div class="result-metrics" id="resultMetrics"></div>
   <p class="reward" id="resultReward"></p>
-  <div class="result-actions"><button class="primary" id="resultNext">进入下一场 →</button><button class="secondary" id="resultRetry">再玩一次</button><button class="quiet" id="resultHome">回到音乐宇宙</button></div>
+  <div class="result-actions"><button class="primary" id="resultNext">进入下一场 →</button><button class="secondary" id="resultShop">带着新声音回小店 ↗</button><button class="secondary" id="resultRetry">再玩一次</button><button class="quiet" id="resultHome">回到音乐宇宙</button></div>
  </div>
 </section>
 <section class="page" id="shopPage" hidden>
  <div class="shop-hero"><div><span class="eyebrow">STARLIGHT STORE</span><h1>今晚，店里放什么音乐？</h1><p>把白天听到的声音带进小店。用六格货架和一种音乐氛围，回应不同客人的需要。</p></div><div class="shop-picture" role="img" aria-label="复用旧版星光小店美术背景"></div></div>
+ <section class="shop-memory" aria-labelledby="shopMemoryTitle"><div><div class="eyebrow">DISCOVER → USE → HEAR BACK</div><h2 id="shopMemoryTitle">音乐不是货物，而是你带回的经历</h2><p>每完成一场节奏关卡，就能把对应音景带进小店。不同客人对音乐有不同反应，回响会保存在你的收藏旅程中。</p></div><div id="shopMemoryPanel" class="sound-badges"></div></section>
+ <section id="shopTrace" class="shop-trace" aria-label="小店回响收集目标"></section>
  <div class="shop-layout">
   <section class="panel-card">
    <div class="step-label">01 / OBSERVE</div><h2>今晚的客人</h2><div id="marketStory" class="market-story"></div>
@@ -102,7 +113,8 @@
   </section>
   <section class="panel-card">
    <div class="step-label">03 / CHOOSE</div><h2>选择今晚的音景</h2>
-   <div class="music-modes"><button class="mode active" data-music="bright"><b>♫ 轻快短句</b><span>适合赶路客。热闹时快捷招呼有额外赏钱。</span></button><button class="mode" data-music="calm"><b>♪ 留白慢奏</b><span>适合驻足客。让他们有时间欣赏纸星。</span></button></div>
+   <div class="music-modes"><button class="mode active" data-music="plain"><b>♩ 原声小店</b><span>从零开始经营，暂无特殊音景。</span></button><button class="mode" data-music="bright"><b>✧ 糖纸快板</b><span>通关糖纸解锁 · 赶路客喜欢的声音</span></button><button class="mode" data-music="calm"><b>🐈 猫咪留白</b><span>通关小猫解锁 · 驻足客会停得更久</span></button><button class="mode" data-music="ripple"><b>🦆 池塘水光</b><span>通关池塘解锁 · 混合客情有额外吸引力，布置费 1</span></button></div>
+   <div id="shopForecast" class="shop-forecast"></div>
    <div class="shop-actions"><button class="primary" id="openShop">开门营业 →</button><button class="secondary" id="shopTryAnother">看看其他客情</button></div>
    <div class="shop-result" id="shopResult" hidden aria-live="polite"></div>
   </section>
