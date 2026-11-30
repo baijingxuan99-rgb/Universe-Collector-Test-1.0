@@ -15,7 +15,7 @@
 <div class="shell">
 <header class="masthead">
   <div class="brand"><span class="brand-mark">✦</span><span><strong>宇宙收藏家</strong><small>UNIVERSAL COLLECTOR · 2.0</small></span></div>
-  <div class="head-right"><span class="version">玩法验证版 · RHYTHM LAB</span><button class="quiet icon-btn" id="muteBtn" aria-pressed="false" title="切换声音">♫ 声音开启</button></div>
+  <div class="head-right"><span class="version">V2.1 · 清晰节拍 × 目标地图 × 声音小店</span><button class="quiet icon-btn" id="muteBtn" aria-pressed="false" title="切换声音">♫ 声音开启</button></div>
 </header>
 <nav class="nav-tabs" aria-label="主要区域">
  <button class="tab active" data-view="world" aria-current="page">✧ 音乐宇宙</button>
@@ -41,7 +41,7 @@
    <div id="journeyMap" class="journey-map"></div>
    <div class="journey-bottom"><div id="shopBridge"></div><button class="secondary" id="journeyShopBtn">把声音带回小店 →</button></div>
  </section>
- <div class="section-heading"><div><div class="eyebrow">CHAPTER 01</div><h2>莫扎特宇宙 · 街角小剧场</h2></div><p>每场约 40 秒；操作简单，喜剧反馈不断升级。</p></div>
+ <div class="section-heading"><div><div class="eyebrow">CHAPTER 01</div><h2>莫扎特宇宙 · 街角小剧场</h2></div><p>每关都有明确的下一次操作提示；完成后还有新的声音和小店目标。</p></div>
  <div class="stage-grid" id="stageGrid"></div>
  <div class="world-footer">
   <div><strong>玩法主张</strong><span>先玩出笑点，再听出声音；最后让熟悉的生活片段一起奏响。</span></div>
@@ -130,8 +130,8 @@
  <div class="page-heading"><div class="eyebrow">DESIGN TEST / 2.0</div><h1>这次验证的是“想玩下一场”。</h1><p>这是新方向的独立玩法测试，不是 V17 内容覆盖，也不是完整游戏成品。</p></div>
  <div class="guide-grid">
   <div class="panel-card"><h2>核心体验</h2><p>情境喜剧节奏小游戏 → 学会不同声音动作 → 街角 Remix → 将记忆带回轻量小店。</p></div>
-  <div class="panel-card"><h2>操作方法</h2><p>糖纸、池塘：空格 / 点击一次。黑白猫：按住空格或按钮，保持两拍后松开。综合演出需要快速辨认场景，切换同样的操作。</p></div>
-  <div class="panel-card"><h2>测试重点</h2><p>玩家是否容易理解玩法？角色的失败反馈是否有趣？是否愿意主动玩下一关？最后的合奏是否形成惊喜？小店是否有必要保留？</p></div>
+  <div class="panel-card"><h2>操作方法</h2><p>看下方金色命中线：黄色按下、绿色按住、紫色松开。糖纸、池塘在符号抵达线时点击；黑白猫按住两拍再松开。操作与声音、文字倒计时同时提示。</p></div>
+  <div class="panel-card"><h2>测试重点</h2><p>第一次几秒内理解要按哪一拍？能说出当前目标、汇演目标及尚未开启的未知吗？通关带回的音乐是否值得在小店试听与选用？三种顾客的回响是否让人想继续探索？</p></div>
   <div class="panel-card"><h2>资产与版本</h2><p>沿用旧版本场景背景。前景人物、动画和音效目前是 CSS / WebAudio 的占位实现。设计文档在 <code>docs/2.0/</code>，旧版策划集中在 <code>archive/1.x/</code>。</p></div>
  </div>
  <button class="quiet danger" id="resetBtn">重置此 Demo 的本地进度</button>
