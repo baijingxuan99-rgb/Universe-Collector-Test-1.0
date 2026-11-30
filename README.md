@@ -1,18 +1,30 @@
-# 宇宙收藏家 · 迭代原型与工作台
+# 宇宙收藏家 / Universal Collector 2.0
 
-- [版本索引与试玩笔记](public/workbench.html)
-- [现有互动工作台](https://cosmic-collector-workbench.popular-tremors-2r46.chatgpt.site/)
-- [今晚来过的人](public/index.html) · [把琴声挪一拍](public/sound-shop.html)
-- [PC 与 Windows 原型](public/releases) · [玩法文档和数据](public/project)
+**2.0 是新玩法方向的独立迭代分支。** 项目正式中文名仍为《宇宙收藏家》，迭代名称为 **Universal Collector 2.0**。
 
-解压或克隆后，打开 `public/workbench.html` 可搜索和试玩。Netlify 的发布目录是 `public`。
+## 进入新版
+- [2.0 情境节奏 Demo](./public/v2/index.html) — 糖纸／小猫／池塘三场节奏喜剧、街角合奏、轻量小店与永久收藏
+- [2.0 策划总索引](./docs/2.0/README.md) — GDD、关卡表、美术复用、QA 与体验测试
+- [历史 1.x 策划归档](./archive/1.x/README.md) — 十份设计快照，原文保留
 
-# 宇宙收藏家 · 玩法大迭代 V1
+## 旧版本照常保留
+- [V17 可玩独立 HTML](./public/releases/v17/Cosmic_Collector_V17_PC_Offline.html)
+- [旧版开发工作台](./public/workbench.html)
+- [旧版两夜经营实验](./public/loop-lab/index.html)
+- [旧版音乐小店实验](./public/sound-shop.html)
+- [历史 V18 Draft PR](https://github.com/baijingxuan99-rgb/Universe-Collector-Test-1.0/pull/1)
 
-打开 public/index.html 可开始两晚 A/B 试玩。每组从 12 币、6 格货架和空库存开始。试玩记录可在页内导出为 JSON。
+## 本地启动
+```bash
+python3 -m http.server 8000 --directory public
+# 然后访问 http://localhost:8000/v2/
+```
 
-## GitHub 与 Netlify
+纯规则回归：`node tests/v2-core-smoke.mjs`。
 
-将解压后的文件提交到独立的 GitHub 仓库。在 Netlify 导入该仓库并选定部署分支。保留根目录 netlify.toml，发布目录是 public，构建命令留空。将仓库绑定到 Netlify 后，可按该项目的部署设置从 Git 提交更新。
+## 版本边界
+**2.0 的玩法核心：** 生活情境节奏喜剧 → 声音记忆 → 综合 Remix 演出 → 自选轻量经营 → 永久收藏。  
+**已实现：** 四段可判定的 WebAudio 节奏时间轴、不同输入规则、成绩/进度、简单小店与归档、美术背景复用。  
+**尚未实现：** 角色动画原画、完整正式录音、真正的音符级自由组合、多宇宙主线、商业发布质量的跨设备音频延迟校准。
 
-如仅需手动预览，可把解压后的 public 文件夹上传到 Netlify。手动部署与 GitHub 自动同步是两个独立入口。
+原有 `main` 和所有历史版本文件**不被此次 2.0 分支覆盖**。即使在 2.0 分支中，原有 `public/releases` 与 `public/project` 仍可访问。
