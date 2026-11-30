@@ -107,6 +107,8 @@ function openStage(id){
  stopGame();activeStage=id;
  const m=C.STAGES[id];
  $("playCounter").textContent="RHYTHM · "+(Object.keys(C.STAGES).indexOf(id)+1)+"/04";
+ $("audienceEcho").textContent=state.shopEchoes.length>0?
+   "♫ "+state.shopEchoes.length+" 类街角客人听过你的音乐":"♫ 小店还在等你的第一段音乐";
  $("playTitle").textContent=m.title;$("playDesc").textContent=m.description;
  $("playObjective").textContent=m.objective;
  $("scene").className="scene";$("scene").dataset.role=m.role==="remix"?"paper":m.role;
@@ -143,6 +145,29 @@ function tone(note,time,seconds=.13,voice="triangle",volume=.065){
 function noiseCue(role,time){
  const midi={paper:83,cat:65,pond:77}[role]||79;
  tone(midi,time,.16,role==="cat"?"square":"sine",.06);
+}
+async function previewShopSound(){
+ if(!soundOn){
+  $("shopForecast").insertAdjacentHTML("beforeend","<p>当前为静音模式。打开页面右上角声音开关即可试听。</p>");
+  return;
+ }
+ await ensureAudio();
+ if(!ctx)return;
+ const phrases={
+   plain:[60,67,60,67],
+   bright:[60,60,67,67,69,67],
+   calm:[69,null,67,null,65,64],
+   ripple:[60,64,67,72,69,67]
+ };
+ const role={plain:"paper",bright:"paper",calm:"cat",ripple:"pond"}[musicMode];
+ const notes=phrases[musicMode]||phrases.plain;
+ const start=ctx.currentTime+.09;
+ notes.forEach((note,i)=>{
+   const at=start+i*.32;
+   if(note!==null)tone(note,at,.25,role==="cat"?"sine":role==="pond"?"triangle":"square",.085);
+ });
+ noiseCue(role,start+.04);
+ $("previewShopSound").textContent="♫ 正在试听："+C.SHOP_SOUNDS[musicMode].title;
 }
 function scheduleMusic(g){
  if(!ctx||!soundOn||g.clockType!=='audio')return;
@@ -291,6 +316,7 @@ function finish(g){
   ["完美",info.perfect],["不错",info.good],["失误",info.miss]
  ].map(([k,v])=>"<div><b>"+v+"</b><span>"+k+"</span></div>").join("");
  const soundtrack=Object.values(C.SHOP_SOUNDS).find(m=>m.need===g.id);
+ if(info.cleared&&!wasKnown&&soundtrack)musicMode=soundtrack.id;
  $("resultReward").textContent=info.cleared?
     "✦ "+(wasKnown?"这段记忆的评价已经更新。":"新收藏："+g.meta.reward+"。")+
     (soundtrack?" · 小店可播放「"+soundtrack.title+"」":" · 小店新增故事回响目标"):
@@ -344,6 +370,7 @@ function paintShop(){
    (echoes.includes(m.id)?"✓ ":"? ")+m.title+'</span>').join("")+'</div>'+
    '<p>已收集 '+echoes.length+'/3 种不同客情的回应 · 这是收藏旅程的一部分，不会阻挡下一场音游。</p>';
  const plan=C.shopPlan(market.id,musicMode,sugar,paper);
+ $("previewShopSound").textContent="♫ 试听："+C.SHOP_SOUNDS[musicMode].title;
  $("shopForecast").innerHTML='<strong>开店前的预估</strong><p>这种音乐预计让客人想买：星星糖 '+plan.demandSugar+
    ' 件、纸星星 '+plan.demandPaper+' 件。当前货架预计售出 '+plan.soldSugar+'/'+plan.soldPaper+
    ' 件，净变化 <b>'+(plan.profit>=0?"+":"")+plan.profit+'</b> 币'+
@@ -402,6 +429,7 @@ function init(){
  $("resultNext").addEventListener("click",advanceResult);
  $("sugarSlider").addEventListener("input",paintShop);
  all("[data-music]").forEach(b=>b.addEventListener("click",()=>{if(b.disabled)return;musicMode=b.dataset.music;paintShop();}));
+ $("previewShopSound").addEventListener("click",previewShopSound);
  $("openShop").addEventListener("click",checkout);
  $("shopTryAnother").addEventListener("click",()=>{shopLast=null;shopMarketIndex=(shopMarketIndex+1)%C.MARKETS.length;$("shopResult").hidden=true;$("openShop").textContent="开门营业 →";paintShop();});
  $("resetBtn").addEventListener("click",reset);
